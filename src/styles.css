@@ -193,3 +193,17 @@ footer span { color: #728547; font-weight: 700; }
   border-radius: 10px; background: #fff; color: inherit;
 }
 .video-file > a { border: 0; background: none; min-width: 32px; min-height: 32px; }
+
+/* 기준 영상 vs 내 영상 비교 */
+.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.compare-pane { margin: 0; min-width: 0; }
+.compare-pane figcaption { margin-bottom: 6px; color: #4c5c50; font-size: 11px; font-weight: 700; text-align: center; }
+.ref-bone { stroke: #a78bfa; stroke-width: 3.5; stroke-linecap: round; opacity: .9; }
+.or-divider { margin: 14px 0 12px; color: #9aa39b; font-size: 11px; text-align: center; }
+.compare-values { display: flex; gap: 14px; margin-top: 4px; color: #8a948c; font-size: 11px; }
+.compare-values b { color: #34443a; }
+.priority-card { margin-top: 11px; padding: 14px 16px; border: 1px solid #efe2c6; border-radius: 13px; background: #fffaf0; }
+.priority-card h3 { margin: 0 0 8px; color: #8a5a1f; font-size: 12px; }
+.priority-card ol { margin: 0; padding-left: 18px; display: grid; gap: 8px; color: #6b5a3a; font-size: 11px; line-height: 1.6; }
+.priority-card strong { color: #5a3f14; }
+.primary-button.first { margin-top: 0; }

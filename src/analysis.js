@@ -65,7 +65,7 @@ function yaw(a, b) {
   return deg(Math.atan2(b.z - a.z, b.x - a.x));
 }
 
-function angleDiff(a, b) {
+export function angleDiff(a, b) {
   const d = Math.abs(a - b) % 360;
   return d > 180 ? 360 - d : d;
 }
@@ -216,7 +216,7 @@ function world(sample) {
   return sample.world ?? sample.landmarks;
 }
 
-function kneeBend(sample) {
+export function kneeBend(sample) {
   if (!sample?.ok || !kneesVisible(sample.landmarks)) return null;
   const w = world(sample);
   const left = angle3(w[23], w[25], w[27]);
@@ -224,12 +224,12 @@ function kneeBend(sample) {
   return 180 - (left + right) / 2;
 }
 
-function elbowAngle(sample, hand) {
+export function elbowAngle(sample, hand) {
   const w = world(sample);
   return hand === "left" ? angle3(w[11], w[13], w[15]) : angle3(w[12], w[14], w[16]);
 }
 
-function trunkLean(sample) {
+export function trunkLean(sample) {
   const w = world(sample);
   const midShoulder = {
     x: (w[11].x + w[12].x) / 2,
