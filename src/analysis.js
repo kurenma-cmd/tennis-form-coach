@@ -36,9 +36,16 @@ const KNEES = [25, 26, 27, 28];
 const MIN_VISIBILITY = 0.3;
 const MIN_PEAK_SPEED = 2.0; // 몸통 길이/초
 
+// 어깨·골반은 확실히 보여야 하고, 팔(팔꿈치·손목)은 일부 가려져도 추정값을 허용한다
+const CORE = [11, 12, 23, 24];
+const ARMS = [13, 14, 15, 16];
+const MIN_ARM_VISIBILITY = 0.15;
+
 export function isUsable(landmarks) {
   return (
-    !!landmarks && REQUIRED.every((i) => (landmarks[i].visibility ?? 0) > MIN_VISIBILITY)
+    !!landmarks &&
+    CORE.every((i) => (landmarks[i].visibility ?? 0) > MIN_VISIBILITY) &&
+    ARMS.every((i) => (landmarks[i].visibility ?? 0) > MIN_ARM_VISIBILITY)
   );
 }
 

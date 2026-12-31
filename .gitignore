@@ -2,3 +2,14 @@ node_modules
 dist
 downloads
 tools
+.env
+.env.*
+!.env.example
+coach-settings.json
+
+# 개인 영상은 올리지 않는다
+내영상/
+*.mp4
+*.mov
+*.webm
+*.mkv

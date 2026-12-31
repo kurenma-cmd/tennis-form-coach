@@ -225,3 +225,88 @@ export function referenceOverlay(refData, refIndex, myData, myIndex, mirrored) {
     to: map(a[j]),
   }));
 }
+
+// ---------- 수정 그림: 내 자세 vs 목표 자세(기준 자세를 내 몸 비율로 맞춤) ----------
+const swapSide = (i) => (i % 2 === 1 ? i + 1 : i - 1); // 왼쪽(홀수)↔오른쪽(짝수)
+const LIMBS = [
+  [11, 13, 15], [12, 14, 16], // 어깨 → 팔꿈치 → 손목
+  [23, 25, 27], [24, 26, 28], // 엉덩이 → 무릎 → 발목
+];
+
+// 기준 자세의 각 뼈 방향을 그대로 쓰고, 뼈 길이는 내 몸 것을 써서 "내가 이렇게 움직이면"의 모습을 만든다.
+export function correctionPose(refData, refIndex, myData, myIndex, mirrored) {
+  const a = refData.samples[refIndex]?.landmarks;
+  const b = myData.samples[myIndex]?.landmarks;
+  if (!a || !b) return null;
+
+  const A = (i) => ({ x: a[mirrored ? swapSide(i) : i].x * refData.width, y: a[mirrored ? swapSide(i) : i].y * refData.height });
+  const B = (i) => ({ x: b[i].x * myData.width, y: b[i].y * myData.height });
+  const mid = (f, i, j) => ({ x: (f(i).x + f(j).x) / 2, y: (f(i).y + f(j).y) / 2 });
+  const sign = mirrored ? -1 : 1;
+  const dir = (p, q) => {
+    const dx = (q.x - p.x) * sign;
+    const dy = q.y - p.y;
+    const l = Math.hypot(dx, dy) || 1;
+    return { x: dx / l, y: dy / l };
+  };
+  const len = (p, q) => Math.hypot(q.x - p.x, q.y - p.y);
+  const place = (from, d, l) => ({ x: from.x + d.x * l, y: from.y + d.y * l });
+
+  const refP = mid(A, 23, 24);
+  const refS = mid(A, 11, 12);
+  const myP = mid(B, 23, 24);
+  const myS = mid(B, 11, 12);
+
+  const target = { P: myP };
+  target.S = place(myP, dir(refP, refS), len(myP, myS));
+  for (const i of [11, 12]) target[i] = place(target.S, dir(refS, A(i)), len(myS, B(i)));
+  for (const i of [23, 24]) target[i] = place(myP, dir(refP, A(i)), len(myP, B(i)));
+  for (const [root, mid1, end] of LIMBS) {
+    target[mid1] = place(target[root], dir(A(root), A(mid1)), len(B(root), B(mid1)));
+    target[end] = place(target[mid1], dir(A(mid1), A(end)), len(B(mid1), B(end)));
+  }
+
+  const mine = { P: myP, S: myS };
+  for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) mine[i] = B(i);
+  const torso = len(myP, myS);
+  const visible = (i) => (b[i].visibility ?? 0) > MIN_VISIBILITY;
+  return { mine, target, torso, visible };
+}
+
+// 항목별로 화살표를 그릴 관절(라켓 든 쪽 기준)
+export function focusJoints(key, hand) {
+  const [shoulder, elbow, wrist] = hand === "left" ? [11, 13, 15] : [12, 14, 16];
+  switch (key) {
+    case "knee": return [25, 26];
+    case "turn": return [11, 12];
+    case "lean": return [11, 12];
+    case "elbow": return [elbow, wrist];
+    case "contact": return [wrist];
+    case "follow": return [wrist];
+    default: return [shoulder];
+  }
+}
+
+// ---------- AI 시각 분석용 핵심 장면 고르기 ----------
+// 4개 구간(준비·백스윙·임팩트·팔로스루)을 반드시 포함하고, 남는 자리는 이미 고른 장면에서 가장 먼 프레임으로 채워
+// 스윙 전체를 고르게 훑는다. count 는 5~10.
+export function keyFrameIndices(data, phases, count) {
+  const base = [phases.ready, phases.back, phases.impact, phases.follow];
+  const picked = new Set(base);
+  const lo = Math.min(...base);
+  const hi = Math.max(...base);
+  const target = Math.min(count, hi - lo + 1);
+  while (picked.size < target) {
+    let best = -1;
+    let bestDist = -1;
+    for (let i = lo; i <= hi; i += 1) {
+      if (picked.has(i) || !data.samples[i]) continue;
+      let dist = Infinity;
+      for (const p of picked) dist = Math.min(dist, Math.abs(i - p));
+      if (dist > bestDist) { bestDist = dist; best = i; }
+    }
+    if (best < 0) break;
+    picked.add(best);
+  }
+  return [...picked].sort((a, b) => a - b);
+}
