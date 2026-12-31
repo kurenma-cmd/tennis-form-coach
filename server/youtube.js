@@ -69,6 +69,7 @@ function download(url) {
       "--js-runtimes", "node",
       // 경로는 한글 인코딩이 깨질 수 있어 출력하지 않고, 영상 ID로 저장된 파일을 찾는다
       "--print", "id",
+      "--no-simulate", // --print만 쓰면 다운로드 없이 정보만 출력하므로 반드시 필요
       "--",
       url,
     ];
